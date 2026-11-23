@@ -1,0 +1,13 @@
+# Exact package versions from the audit's Python environment (Python 3.14.6),
+# recorded on 2026-10-31 after the audit runs (13 July - 4 August 2026).
+# Only the packages rex_pubmed_pipeline.py needs, with their dependencies.
+# Install with: pip install -r requirements-lock.txt
+certifi==2026.6.17
+charset-normalizer==3.4.7
+et_xmlfile==2.0.0
+idna==3.18
+openpyxl==3.1.5
+PyMuPDF==1.28.0
+PyYAML==6.0.3
+requests==2.33.1
+urllib3==2.7.0

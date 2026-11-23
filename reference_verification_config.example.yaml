@@ -1,0 +1,116 @@
+# REX (Reference Examiner) — configuration template
+#
+# Copy this file to `reference_verification_config.yaml` and fill in your
+# own values. The real config file is git-ignored so you never accidentally
+# commit your API key or local paths.
+#
+#   cp reference_verification_config.example.yaml reference_verification_config.yaml
+
+api:
+  # How long to wait for a response before giving up on a single request.
+  timeout_seconds: 30
+
+  # How many times to retry a failed/rate-limited request, and how long to
+  # back off between attempts (seconds, multiplied by attempt number).
+  max_retries: 4
+  retry_backoff_seconds: 2.0
+
+  # Base URLs for each data source. You normally shouldn't need to change
+  # these unless a service changes its endpoint.
+  crossref_base_url: "https://api.crossref.org"
+  pubmed_esearch_url: "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi"
+  pubmed_esummary_url: "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi"
+  pubmed_elink_url: "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/elink.fcgi"
+  pubmed_efetch_url: "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi"
+  europe_pmc_base_url: "https://www.ebi.ac.uk/europepmc/webservices/rest"
+
+  # Minimum seconds between requests to each service. NCBI allows 3/sec
+  # without a key and 10/sec with one — 0.34s (~3/sec) is the safe default
+  # without a key; drop it to ~0.11s only once you have a key configured
+  # below. Don't go faster than each service's published rate limit.
+  crossref_rate_limit_seconds: 1.0
+  pubmed_rate_limit_seconds: 0.34
+  europe_pmc_rate_limit_seconds: 0.25
+
+  # Free NCBI API key (raises your PubMed rate limit from 3/sec to 10/sec).
+  # Get one at: https://www.ncbi.nlm.nih.gov/account/settings/
+  # Leave blank to run without one (slower, still works).
+  pubmed_api_key: ""
+
+  # Identifies your requests to Crossref and NCBI. Crossref in particular
+  # gives faster, more reliable service ("the polite pool") to requests
+  # that include a real contact email. Put a real, monitored email here —
+  # it's shown in your own outbound HTTP requests, not published anywhere.
+  user_agent: "REX-ReferenceExaminer/1.0 (mailto:YOUR_EMAIL_HERE@example.com)"
+
+  # If your network drops entirely mid-run, how often to check whether it's
+  # back, and how long to keep trying before giving up on that request.
+  network_outage_poll_seconds: 30.0
+  network_outage_max_wait_seconds: 2400.0
+
+  # GROBID endpoint, used only as a last-resort fallback when no structured
+  # source returns enough references and a source PDF is available locally.
+  # Point this at your own self-hosted instance (see README for Docker
+  # setup) — do not hammer a public demo instance with batch traffic.
+  grobid_url: "http://localhost:8070"
+
+paths:
+  output_dir: "./output"
+  cache_dir: "./cache"
+  intermediate_dir: "./intermediate"
+  log_dir: "./logs"
+  # Optional. Only needed if you want the GROBID PDF fallback to be able to
+  # find source PDFs on disk. Leave blank/omit if you're not using it.
+  input_pdf_dir: "./input_pdfs"
+
+article_query:
+  # Journal names exactly as they appear in PubMed. Add, remove, or replace
+  # these with any journal(s) you want to audit.
+  journals:
+    - "Journal Name One"
+    - "Journal Name Two"
+
+  # Date range to search within (PubMed "Date - Publication" format,
+  # YYYY/MM/DD). Leave either one blank ("") for an open-ended range.
+  start_date: "2023/01/01"
+  end_date: "2024/12/31"
+
+  # Optional PubMed [Publication Type] filter, e.g. "Clinical Trial",
+  # "Review", "Randomized Controlled Trial", "Case Reports". Leave blank
+  # ("") to pull all article types regardless of publication type.
+  article_type: ""
+
+  # 0 = no cap on total articles retrieved.
+  max_articles: 0
+
+processing:
+  # Write an interim Excel file every N processed articles (so a long batch
+  # run leaves you a readable, up-to-date file if it's interrupted).
+  flush_excel_every_n_articles: 25
+  # 0 = no cap on references processed per article.
+  max_references_per_article: 0
+
+  # Reference-retrieval strategy. These are the settings the neurology audit used.
+  structured_low_count_threshold: 35
+  always_crosscheck_structured_sources: true
+  prefer_pubmed_reference_list: true
+  expand_when_pubmed_available: false
+  enable_pmc_jats: true
+  enable_publisher_html: true
+  merge_structured_sources_on_low_count: true
+  merge_pdf_fallback_on_low_count: true
+  allow_pdf_fallback: true
+  publisher_html_min_references: 5
+
+thresholds:
+  strong_similarity: 0.9
+  uncertain_similarity: 0.75
+  year_tolerance: 1
+  max_crossref_results: 5
+  max_pubmed_results: 5
+
+outputs:
+  excel_filename: "reference_validation.xlsx"
+
+logging:
+  level: "INFO"
